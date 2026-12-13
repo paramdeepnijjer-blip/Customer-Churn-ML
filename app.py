@@ -1,3 +1,4 @@
+from pathlib import Path
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -122,7 +123,7 @@ div[data-testid="stForm"] { border: none; padding: 0; }
 # ── Model training (cached so it only runs once) ──────────────────────────────
 @st.cache_resource
 def train_model():
-    df = pd.read_csv("Telco-Customer-Churn.csv")
+    df = pd.read_csv(Path(__file__).resolve().parent / "Telco-Customer-Churn.csv")
     df.columns = df.columns.str.strip()
     df["Churn"] = (df["Churn"].str.strip() == "Yes").astype(int)
     df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
@@ -135,8 +136,8 @@ def train_model():
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    num_cols = X.select_dtypes(include=["int64", "float64"]).columns.tolist()
-    cat_cols = X.select_dtypes(include=["object"]).columns.tolist()
+    num_cols = X_train.select_dtypes(include="number").columns.tolist()
+    cat_cols = [column for column in X_train.columns if column not in num_cols]
 
     preprocess = ColumnTransformer(transformers=[
         ("num", Pipeline([("imputer", SimpleImputer(strategy="median"))]), num_cols),
@@ -147,10 +148,10 @@ def train_model():
     ])
 
     base = LogisticRegression(max_iter=5000, class_weight="balanced")
-    model = Pipeline(steps=[
-        ("prep", preprocess),
-        ("cal", CalibratedClassifierCV(base, method="isotonic", cv=5))
-    ])
+    model = CalibratedClassifierCV(
+        Pipeline([("prep", preprocess), ("model", base)]),
+        method="isotonic", cv=5
+    )
     model.fit(X_train, y_train)
     return model, X.columns.tolist(), num_cols, cat_cols
 
@@ -161,7 +162,7 @@ model, feature_cols, num_cols, cat_cols = train_model()
 LTV        = 800
 OFFER_COST = 100
 SAVE_RATE  = 0.30
-THRESHOLD  = 0.42
+THRESHOLD  = OFFER_COST / (SAVE_RATE * LTV)
 
 
 def expected_value(prob):
@@ -180,7 +181,7 @@ def risk_band(prob):
 st.markdown("""
 <div class="hero">
   <h1>📉 Churn Risk Predictor</h1>
-  <p>Enter customer details to get churn probability, risk band, and retention ROI.</p>
+  <p>Enter customer details for a model estimate and simulated retention value.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -263,11 +264,22 @@ if submitted:
         "TotalCharges": total_charges,
     }
 
-    input_df = pd.DataFrame([input_dict])
+    if internet == "No":
+        for field in ("OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"):
+            input_dict[field] = "No internet service"
+    else:
+        for field in ("OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"):
+            if input_dict[field] == "No internet service":
+                input_dict[field] = "No"
+    if phone_service == "No":
+        input_dict["MultipleLines"] = "No phone service"
+    elif multiple_lines == "No phone service":
+        input_dict["MultipleLines"] = "No"
+    input_df = pd.DataFrame([input_dict], columns=feature_cols)
     prob = model.predict_proba(input_df)[0][1]
     ev = expected_value(prob)
     band, band_class = risk_band(prob)
-    should_target = prob >= THRESHOLD
+    should_target = ev > 0
 
     st.markdown("---")
     st.markdown("### Prediction Results")
@@ -313,7 +325,7 @@ if submitted:
 
     with st.expander("How is this calculated?"):
         st.markdown(f"""
-        **Model:** Logistic Regression with isotonic probability calibration (ROC-AUC 0.84)
+        **Model:** Logistic Regression with isotonic probability calibration (historical notebook ROC-AUC 0.84; revised app pipeline not re-evaluated)
 
         **Threshold:** {THRESHOLD:.0%} — the probability above which targeting a customer is profitable
 
