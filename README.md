@@ -95,6 +95,10 @@ Segment-level performance:
 
 ---
 
+## Application implementation
+
+The Streamlit application fits preprocessing inside each calibration fold. Its revised pipeline has not been independently benchmarked; the metrics above refer to the historical notebook. Service inputs are normalized for consistency, and the offer decision uses the exact break-even probability rather than a rounded threshold.
+
 ## Calibration and decision caveats
 
 ![Calibration curve](screenshots/calibration_curve.png)
@@ -117,6 +121,7 @@ The break-even probability under the stated assumptions is $100 / ($800 × 0.30)
 ├── CustomerChurn.ipynb       # Full end-to-end analysis and modeling notebook
 ├── Telco-Customer-Churn.csv  # Source dataset
 ├── requirements.txt          # Python dependencies
+├── screenshots/             # Canonical visualization assets
 └── README.md
 ```
 
