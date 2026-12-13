@@ -2,11 +2,15 @@
 
 A business-focused machine learning project that predicts telecom customer churn and optimizes retention strategy using probability calibration and threshold-based ROI maximization.
 
-**ROC-AUC: 0.84 &nbsp;|&nbsp; Optimal Threshold: ~42% &nbsp;|&nbsp; Max Expected Value: $18,830 on held-out test set**
+**ROC-AUC: 0.84 &nbsp;|&nbsp; Optimal Threshold: ~42% &nbsp;|&nbsp; Reported simulated value: $18,830 under stated assumptions**
 
 🚀 **[Live Demo →](https://paramdeep-churn-predictor.streamlit.app)**
 
 ---
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+
+[Analysis notebook](CustomerChurn.ipynb) · [Application source](app.py) · [Deployment notes](DEPLOY.md)
 
 ## 🧠 The Business Problem
 
@@ -91,9 +95,15 @@ Segment-level performance:
 
 ---
 
+## Calibration and decision caveats
+
+![Calibration curve](screenshots/calibration_curve.png)
+
+The break-even probability under the stated assumptions is $100 / ($800 × 0.30) = 41.7%. The reported value is simulated, not realized revenue. If threshold selection used the test set, a separate untouched evaluation set is needed for an unbiased policy estimate. Observational associations do not establish causal treatment effects.
+
 ## 💡 Business Recommendations
 
-1. **Contract migration is the highest-ROI lever** — converting month-to-month customers to annual contracts is worth prioritizing over blanket discounts
+1. **Contract migration is a candidate retention lever** — converting month-to-month customers to annual contracts is worth prioritizing over blanket discounts
 2. **Onboarding investment in year one** — churn risk is highest in the first 12 months; front-loading engagement here pays off
 3. **Bundle cross-selling** — customers without OnlineSecurity and TechSupport churn far more; targeted bundle offers serve both retention and revenue goals
 4. **Payment method nudge** — electronic check users churn 3x more; nudging toward auto-pay is low-cost and high-signal
